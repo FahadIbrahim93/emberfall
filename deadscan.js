@@ -189,55 +189,47 @@ if (fs.existsSync('js')) {
     loadOrderFails.push('index.html: a module tag sits after the inline core');
 }
 
-/* ── XSS sink audit: dynamic innerHTML must be escaped ───────────────
-   Every `.innerHTML =` whose right-hand side involves identifiers must
-   either call esc() somewhere in the expression or sit on the allowlist
-   below with a reason (mirroring the JS allowlist philosophy: reviewed,
-   dated, prefer false negatives). New unescaped sinks fail CI. */
+/* ── XSS sink audit: every operand that reaches innerHTML ────────────
+   tools/xss-audit.js reads each `.innerHTML =` right-hand side and the
+   return values of the trusted markup helpers, and checks every operand
+   beside a `+` (and the sink's own value): literals, numbers, escaping
+   helpers and bare locals pass; a member read or index on data does not.
+   The allowlist below names exact operands, each reviewed and dated with
+   the reason no external string can reach it. An entry that no longer
+   matches anything fails too, so the list cannot go stale. */
+const { auditSource } = require('./tools/xss-audit.js');
 const XSS_ALLOW = [
-  /* reviewed 2026-10-23: rowHtml (js/net.js, Supabase boards) esc()s the
-     callsign and hull name and pads the numbers; no raw row text reaches the sink */
-  { re: /rows\.map\(\(r2, i\) => rowHtml\(r2, i, '[DW]'\)\)/ },
-  /* reviewed 2026-09-21: SHIP_ICON is a repo constant; the count is a clamped
-     Math.max/min over GAME.lives — no external string reaches the sink.
-     (Keyed on the expression, not the line number: lines drift, intent doesn't.) */
-  { re: /SHIP_ICON\.repeat\(/ },
-  /* reviewed 2026-09-21 (incl. v3.7 FTUE re-verification): only interpolated
-     values are server-computed rank NUMBERS (r.rank, r.seasonMe.rank) and
-     static verdict strings; user text (' · gauntlet #') is repo-owned. */
-  { re: /gauntlet #'\s*\+ r\.seasonMe\.rank/ },
-  { re: /r\.verdict === 'rejected'\s*\n/ },
-  /* reviewed 2026-09-21: flight-log header + rows — META config numerics,
-     local KIND/DIFF/when/fmt lookups, no server- or user-derived strings */
-  { re: /The sky has been quiet/ },
-  { re: /grid-template-columns:1fr auto auto/ },
+  { file: 'index.html', op: 'SHIP_ICON.repeat(Math.max(0,Math.min(8,GAME.lives)))', reviewed: '2026-11-30',
+    why: 'SHIP_ICON is a repo constant; the count is clamped numerics over GAME.lives' },
+  { file: 'js/hangar.js', op: "bits.join(' · ')", reviewed: '2026-11-30',
+    why: 'every bit is built a few lines up as a static <b> wrapping esc(name + value)' },
+  { file: 'js/hangar.js', op: 't.cls', reviewed: '2026-11-30',
+    why: 't iterates TRAIL_SHAPES, a repo constant' },
+  { file: 'js/net.js', op: 'pt.hull', reviewed: '2026-11-30',
+    why: 'pt is PAINTS.find(...) — a repo palette entry, never row text' },
+  { file: 'js/net.js', op: 'PAINTS.find(x=>x.id===myPaint).hull', reviewed: '2026-11-30',
+    why: 'PAINTS is a repo constant; the find is guarded truthy just before' },
+  { file: 'js/net.js', op: /^kind\[[01]\]$/, reviewed: '2026-11-30',
+    why: 'KIND is rebuilt from SKY_EVENTS (js/sky.js): repo names and rgb triples' },
+  { file: 'js/net.js', op: '(DIFF[e.d]||DIFF[1]).name', reviewed: '2026-11-30',
+    why: 'DIFF is a repo constant; loadMeta coerces e.d to a number and any miss falls back to DIFF[1]' },
+  { file: 'js/net.js', op: 'when(e.t)', reviewed: '2026-11-30',
+    why: 'when() returns pad2/getters of a Date and fixed suffixes — digits only' },
+  { file: 'js/net.js', op: 'g.tier', reviewed: '2026-11-30',
+    why: 'g iterates the literal "None" sigil and SIGILS, both repo constants' },
+  { file: 'js/net.js', op: 'MASTERY_TIERS[lvl-1].sub', reviewed: '2026-11-30',
+    why: 'MASTERY_TIERS is a repo constant; lvl comes from masteryLevel(), a number' },
+  { file: 'js/net.js', op: 's.waves', reviewed: '2026-11-30',
+    why: 's iterates STAGES, a repo constant' },
+  { file: 'js/net.js', op: /^statBar\('[A-Za-z]+',h\.\w+\/[\d.]+\)$/, reviewed: '2026-11-30',
+    why: 'statBar gets a literal label and a clamped number from a HULLS entry' },
 ];
-function auditSinks(src, file) {
-  const re = /\.innerHTML\s*\+?=/g;
-  let mm;
-  while ((mm = re.exec(src))) {
-    const line = src.slice(0, mm.index).split('\n').length;
-    const tag = file + ':' + line;
-    let i = re.lastIndex, depth = 0, inStr = null, j = i;
-    for (; j < src.length && j - i < 4000; j++) {
-      const c = src[j];
-      if (inStr) { if (c === '\\') { j++; continue; } if (c === inStr) inStr = null; continue; }
-      if (c === "'" || c === '"' || c === '`') { inStr = c; continue; }
-      if (c === '(' || c === '[' || c === '{') depth++;
-      else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
-      else if (c === ';' && depth === 0) break;
-    }
-    const rhs = src.slice(i, j);
-    const rhsNoStr = rhs.replace(/(['"`])(?:\\.|[^\\])*?\1/g, '');
-    const dynamic = /[A-Za-z_$][\w$]/.test(rhsNoStr);
-    if (dynamic && !/esc\s*\(/.test(rhs) && !XSS_ALLOW.some(a => a.re.test(rhs)))
-      xssFails.push(tag + ': dynamic innerHTML without esc()');
-  }
-}
 const xssFails = [];
-auditSinks(html, 'index.html');
+const xssUsed = new Set();
+xssFails.push(...auditSource(html, 'index.html', XSS_ALLOW, xssUsed));
 for (const f of (fs.existsSync('js') ? fs.readdirSync('js').filter(f => f.endsWith('.js')) : []))
-  auditSinks(fs.readFileSync('js/' + f, 'utf8'), 'js/' + f);
+  xssFails.push(...auditSource(fs.readFileSync('js/' + f, 'utf8'), 'js/' + f, XSS_ALLOW, xssUsed));
+for (const a of XSS_ALLOW) if (!xssUsed.has(a)) xssFails.push('stale XSS_ALLOW entry ' + a.file + ' ' + a.op);
 
 /* ── static-exposure audit: what Vercel must not publish ─────────────
    The site is a static Vercel deploy; .vercelignore is the boundary that
