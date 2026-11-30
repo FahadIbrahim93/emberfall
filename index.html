@@ -2281,7 +2281,13 @@ function loadMeta() {
   META.bestWave = +s.bestWave || 0;
   META.tourBest = +s.tourBest || 0;
   META.tourCleared = !!s.tourCleared;
-  META.tourRecords = (s.tourRecords && typeof s.tourRecords === 'object') ? s.tourRecords : {};
+  META.tourRecords = {};
+  if (s.tourRecords && typeof s.tourRecords === 'object') {
+    for (const k in s.tourRecords) {
+      const v = Math.trunc(+s.tourRecords[k]);
+      if (/^w\d{1,2}$/.test(k) && v > 0) META.tourRecords[k] = v;
+    }
+  }
   META.paint = typeof s.paint === 'string' && PAINTS.some(p => p.id === s.paint) ? s.paint : 'yard';
   META.paints = Array.isArray(s.paints) && s.paints.length ?
     s.paints.filter(id => PAINTS.some(p => p.id === id)) : ['yard'];
@@ -2313,7 +2319,10 @@ function loadMeta() {
   if (s.refits) for (const r of REFITS) META.refits[r.id] = clamp(+s.refits[r.id] || 0, 0, r.max);
   if (s.feats && typeof s.feats === 'object') META.feats = s.feats;
   if (s.codex && typeof s.codex === 'object') META.codex = s.codex;
-  if (Array.isArray(s.skyLog)) META.skyLog = s.skyLog.slice(-60);
+  if (Array.isArray(s.skyLog)) META.skyLog = s.skyLog.filter(e => e && typeof e === 'object').map(e => ({
+    k: String(e.k), w: clamp(Math.trunc(+e.w) || 1, 1, 10000), d: +e.d || 0,
+    a: +e.a || 0, t: +e.t || 0, m: String(e.m == null ? 'endless' : e.m).slice(0, 16)
+  })).slice(-60);
   META.school = !!s.school;
   META.daily = (s.daily && typeof s.daily === 'object') ? s.daily : undefined;
   META.dailyPaid = Math.max(0, +s.dailyPaid || 0);
@@ -2438,7 +2447,24 @@ const FEATS = [
 function boardKey(mode) {
   return mode === 'daily' ? 'board.daily' : mode === 'rush' ? 'board.rush' : 'board.main';
 }
-function loadBoard(mode) { const b = DB.get(boardKey(mode), []); return Array.isArray(b) ? b : []; }
+/* Board rows arrive from storage and from pasted save codes: every field a
+   renderer reads is coerced to its type or dropped, so no row text can carry markup. */
+function cleanBoardRow(r) {
+  if (!r || typeof r !== 'object') return null;
+  const s = +r.s;
+  if (!Number.isFinite(s) || s < 0) return null;
+  const out = { n: String(r.n == null ? '' : r.n).slice(0, 16), s, w: clamp(Math.trunc(+r.w) || 1, 1, 10000) };
+  if (HULLS.some(h => h.id === r.k)) out.k = r.k;
+  if (PAINTS.some(p => p.id === r.p)) out.p = r.p;
+  if (Number.isInteger(r.m) && r.m >= 0) out.m = r.m;
+  if (typeof r.f === 'string' && /^[a-z0-9:|.,_-]{1,64}$/.test(r.f)) out.f = r.f;
+  if (Number.isFinite(r.d)) out.d = r.d;
+  return out;
+}
+function loadBoard(mode) {
+  const b = DB.get(boardKey(mode), []);
+  return Array.isArray(b) ? b.map(cleanBoardRow).filter(Boolean) : [];
+}
 function insertRecord(list, rec, cap) {
   const out = list.slice();
   out.push(rec);

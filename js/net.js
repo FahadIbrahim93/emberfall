@@ -237,7 +237,7 @@ NET.paintMyRank = async function (rows, gmode) {
       const all = (dossier.card.modes || []).find(mode => mode.board === 'alltime');
       if (!all) { el.innerHTML = '<p class="note-s">You have no ranked run yet. Your next Endless run posts here.</p>'; el.classList.remove('hidden'); return; }
       const origin = sourceLabel(all.source_mode);
-      el.innerHTML = '<div class="row me"><span class="rk">' + all.place + '</span><span class="nm">' + esc(dossier.card.callsign) + '<span class="hl">You</span></span><span class="sc">' + fmtScore(all.score) + '</span><span class="wv">' + esc(origin) + '</span></div>';
+      el.innerHTML = '<div class="row me"><span class="rk">' + (Math.trunc(+all.place) || '—') + '</span><span class="nm">' + esc(dossier.card.callsign) + '<span class="hl">You</span></span><span class="sc">' + fmtScore(all.score) + '</span><span class="wv">' + esc(origin) + '</span></div>';
       el.classList.remove('hidden');
       return;
     }
@@ -293,7 +293,7 @@ function renderBoard(el, mode, highlight, _remote, myPaint) {
       '<span class="rk">' + pad2(i + 1) + '</span>' +
       '<span class="nm">' + dot + (mine ? star : '') + esc(r.n).slice(0, 12) + (h ? ' · ' + esc(h.name) : '') + (r.f ? fitChip(r.f) : '') + '</span>' +
       '<span class="sc">' + padN(r.s, 7) + '</span>' +
-      '<span class="wv">W' + pad2(r.w || 1) + '</span></div>';
+      '<span class="wv">W' + pad2(Math.max(1, Math.trunc(+r.w) || 1)) + '</span></div>';
   }).join('');
 }
 function renderRoster() {
@@ -374,7 +374,7 @@ function renderFeats() {
       const prog = !got && f.prog ? f.prog() : null;
       if (prog) prog[0] = Math.min(prog[0], prog[1]);   // 2/1 reads wrong — clamp at the goal
       const sub = prog
-        ? '<span style="color:var(--gold)">' + prog[0] + '/' + prog[1] + '</span> · ' + esc(f.desc)
+        ? '<span style="color:var(--gold)">' + fmt(prog[0]) + '/' + fmt(prog[1]) + '</span> · ' + esc(f.desc)
         : esc(f.desc);
       return '<div class="row" style="grid-template-columns:1fr auto">' +
         '<span class="nm" style="' + (got ? 'color:var(--ink)' : 'color:var(--dimmer)') + '">' +
@@ -417,7 +417,7 @@ function renderSkyLog() {
     const kind = KIND[e.k] || KIND.comet;
     return '<div class="row" style="grid-template-columns:1fr auto auto">' +
       '<span class="nm" style="color:' + kind[1] + '">' + kind[0] +
-      ' <span style="color:var(--dimmer);font-size:.6rem">W' + pad2(e.w) + ' · ' +
+      ' <span style="color:var(--dimmer);font-size:.6rem">W' + pad2(Math.max(1, Math.trunc(+e.w) || 1)) + ' · ' +
       ((DIFF[e.d] || DIFF[1]).name) + (e.m && e.m !== 'endless' ? ' · ' + esc(e.m) : '') + '</span></span>' +
       '<span class="wv">' + when(e.t) + '</span>' +
       '<span class="sc">' + (e.a ? '+' + fmt(e.a) : '—') + '</span></div>';   // school/pyre/fleet paid nothing — an honest dash
@@ -670,7 +670,7 @@ function renderHangar() {
       const sealed = (META.tourBest || 0) > i;
       d.className = 'tw' + (sealed ? ' seal' : '');
       d.innerHTML = '<b>' + esc(s.name) + '</b><span>' +
-        (sealed ? 'sealed · wave ' + ((META.tourRecords || {})['w' + i] || s.waves) : 'unsealed') + '</span>';      
+        (sealed ? 'sealed · wave ' + (Math.trunc(+(META.tourRecords || {})['w' + i]) || s.waves) : 'unsealed') + '</span>';
       twl.appendChild(d);
     }
   }
