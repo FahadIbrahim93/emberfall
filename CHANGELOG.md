@@ -4,6 +4,48 @@ Notable changes to EMBERFALL. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [4.32.1] — 2026-11-30 "Clean Codes"
+
+A security fix: a pasted save code could run script in the page, under the production CSP. Release notes: [docs/releases/v4.32.1.md](docs/releases/v4.32.1.md). No database change; existing saves import unchanged.
+
+### Save codes are data, not markup
+- **The hole.** `doSaveImport` writes a code's `meta` and `boards` to storage
+  as given. Three renderers then concatenated a field from that data straight
+  into `innerHTML`: the local board's wave (`pad2(r.w || 1)`), the tour wall's
+  sealed-world wave (`META.tourRecords['w' + i]`) and the sky log's wave
+  (`pad2(e.w)`). A crafted code with `<img onerror=…>` in one of those fields
+  ran on import and on every later visit, because `script-src` allows
+  `'unsafe-inline'` and inline handlers count.
+- **Coerced as it loads.** `loadBoard` rebuilds every row through
+  `cleanBoardRow`: `s` must be a finite score, `w` becomes an integer wave,
+  `n` is text capped at 16, and `k`, `p` and `f` are kept only when they name
+  a real hull, a real paint or a well-formed loadout code. `loadMeta` keeps
+  only `w<n>` tour records with positive integer waves, and rebuilds each
+  sky-log row with typed fields.
+- **Coerced where it renders.** The board, tour wall and sky log waves are
+  coerced to integers again at the sink. The pilot-dossier rank and the feat
+  progress counters, which reached the page uncoerced too, now go through
+  `Math.trunc` and `fmt`.
+
+### The innerHTML gate reads every operand
+- `deadscan --check` used to pass any sink whose expression contained `esc(`
+  anywhere, so an escaped callsign beside a raw wave passed. The new
+  `tools/xss-audit.js` checks each operand beside a `+` (inside map callbacks,
+  ternary arms and groups), the sink's own value, and the return values of the
+  markup helpers it trusts (`rowHtml`, `moreHtml`, `avIcon`, `fitChip`). A
+  member read or index on data is a finding.
+- The allowlist names exact operands, each with a review date and the reason
+  no outside string can reach it (12 entries, all repo constants). An entry
+  that stops matching fails the gate. The stale `rowHtml(r2, i, '[DW]')` entry
+  is gone.
+- `tools/deadscan-xss.test.mjs` proves the gate on the real sinks before and
+  after the fix, and on a repo copy with the board sink reverted.
+  `tests/save-import-hostile.spec.js` imports a code with markup in every
+  field and requires no element with `onerror`; real v3 codes and a v4 export
+  round trip still restore.
+
+Service worker cache `emberfall-v4.70`. No player-facing flight or menu change. No database change. Tests at release: 108 browser, 78 simulation, 67 release and 75 in-game checks.
+
 ## [4.32.0] — 2026-11-16 "One Simulation"
 
 The tests now run the same simulation the game plays ([PR #118](https://github.com/FahadIbrahim93/emberfall/pull/118)), the copy and coverage gates fail loudly instead of skipping ([PR #120](https://github.com/FahadIbrahim93/emberfall/pull/120)), and a Sunday-only Daily receipt assertion is fixed ([PR #124](https://github.com/FahadIbrahim93/emberfall/pull/124)). Release notes: [docs/releases/v4.32.0.md](docs/releases/v4.32.0.md). No database change; existing saves are untouched.

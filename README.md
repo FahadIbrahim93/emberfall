@@ -6,7 +6,7 @@ A free arcade space shooter that runs in your browser. Something came through th
 
 **Play now: https://emberfall-game-two.vercel.app/**
 
-Current release: **v4.32.0** (2026-11-16). See [what's new](#whats-new-in-v4320).
+Current release: **v4.32.1** (2026-11-30). See [what's new](#whats-new-in-v4321).
 
 [![CI](https://github.com/FahadIbrahim93/emberfall/actions/workflows/ci.yml/badge.svg)](https://github.com/FahadIbrahim93/emberfall/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -135,6 +135,14 @@ Data: `docs/audit/fun-curve.json` (committed; one write-once row per version, wr
 Full per-release notes live in [CHANGELOG.md](CHANGELOG.md), with what changed and when. Release numbers are not used as achievement claims.
 
 The per-release fun curve (bot depth, kills, grazes, fps) is distilled from the repo's own instrumented play runs into [`docs/audit/fun-curve.json`](docs/audit/fun-curve.json), written by `tools/fun-scoreboard.mjs`. Median-fps is environment-sensitive — read the trend within a column, not the absolute.
+
+## What's new in v4.32.1 — "Clean Codes"
+
+This is a security fix. A save code is text anyone can hand you, and before this release a crafted one could run page code in your browser: it put markup in the wave numbers of the local scoreboard, the tour wall or the sky log. Every field a save code carries is now checked as it loads, and those screens coerce their numbers again before drawing.
+
+The dead-code scanner now checks every value that reaches the page's HTML, not just whether an escape appears somewhere nearby, so this class of bug fails CI. Flight, menus and the hangar are unchanged. Your save is untouched, and there is no database change.
+
+Full notes are in [docs/releases/v4.32.1.md](docs/releases/v4.32.1.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## What's new in v4.32.0 — "One Simulation"
 
