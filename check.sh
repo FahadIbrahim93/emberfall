@@ -30,6 +30,7 @@ console.log("COVERAGE: " + ["statements", "branches", "functions", "lines"].map(
 node tools/check-actions.mjs
 node tools/release-policy.mjs
 node tools/ui-audit.js
+node tools/version-sync.js
 node --test tools/check-actions.test.mjs
 for f in js/*.js; do node --check "$f"; done
 node -e '
