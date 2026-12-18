@@ -19,6 +19,9 @@ const CLOUD = {
   _pendingPromise: null,
   _pendingDelivered: false,
   _pendingUser: null,
+  /* Last failure while applying an acknowledged Daily receipt locally.
+     Kept for debugging; the run was already accepted by the server. */
+  lastDeliverError: null,
 
   /* Posting consent is independent of Auth. Keep the old guest flag so a
      previously chosen local-only session stays local after upgrading. */
@@ -305,7 +308,12 @@ const CLOUD = {
         this.forgetRun({ id: q.id, owner: this.user.id });
         last = res;
         if (res.daily && typeof applyDailyResult === 'function') {
-          try { applyDailyResult(res, q.day || undefined); } catch (e) { }
+          try {
+            applyDailyResult(res, q.day || undefined);
+            this.lastDeliverError = null;
+          } catch (e) {
+            this.lastDeliverError = { message: String(e && e.message || e).slice(0, 200), at: Date.now() };
+          }
         }
         try {
           if (typeof note === 'function') note(res.daily
