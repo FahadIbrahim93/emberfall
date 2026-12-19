@@ -59,7 +59,7 @@ Open `index.html` in a browser, or serve it the way Vercel does so the service w
 node tools/serve-static.mjs --port 8080   # static files only, same headers as vercel.json
 ```
 
-A local copy talks to the same Supabase project as the live site (only the publishable key ships, in `js/cloud.js`). To try schema changes, apply `supabase/migrations/` to your own project and point `js/cloud.js` at it.
+A local copy talks to the same Supabase project as the live site (only the publishable key ships, in `js/mirror-public.js`). To try schema changes, apply `supabase/migrations/` to your own project and point `js/mirror-public.js` at it.
 
 Tests need Node 22 or newer:
 
