@@ -117,8 +117,9 @@ async function rowsFromCompatibility(callsign) {
     ['daily', 'daily', 'Daily'],
     ['school', 'school', 'School']
   ];
-  const loaded = await Promise.all(modes.map(([, key]) => mirrorModeBest(p.deck_id, key)));
-  const rank = await mirrorMainRank(p.best_score);
+  /* One failed read must not hide the rows that did load. */
+  const loaded = await Promise.all(modes.map(([, key]) => mirrorModeBest(p.deck_id, key).catch(() => null)));
+  const rank = await mirrorMainRank(p.best_score).catch(() => null);
   return {
     pilot: p,
     rows: modes.map(([, , label], i) => loaded[i] && {
