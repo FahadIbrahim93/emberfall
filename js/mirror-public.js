@@ -23,10 +23,26 @@ const MIRROR_KEY = 'sb_publishable_AXsBx7XpoUMLPVTyb4Rkhg_EDt_gB1Y';
    Rush has no public board: it stays on the device. */
 const MIRROR_MODE = { main: 'endless', daily: 'daily', school: 'school' };
 
+/* A stalled request must not leave a board loading forever. Every mirror
+   call gives up after MIRROR_TIMEOUT_MS so the UI can show its fallback. */
+const MIRROR_TIMEOUT_MS = 15000;
 function mirrorRest(path, opts) {
   const o = opts || {};
   const headers = Object.assign({ apikey: MIRROR_KEY }, o.headers || {});
-  return fetch(MIRROR_ORIGIN + path, Object.assign({}, o, { headers }));
+  const init = Object.assign({}, o, { headers });
+  delete init.timeoutMs;
+  const ctl = new AbortController();
+  init.signal = o.signal && typeof AbortSignal.any === 'function'
+    ? AbortSignal.any([o.signal, ctl.signal]) : ctl.signal;
+  const timer = setTimeout(() => ctl.abort(), o.timeoutMs || MIRROR_TIMEOUT_MS);
+  return fetch(MIRROR_ORIGIN + path, init)
+    .catch(e => {
+      if (e && e.name === 'AbortError' && !(o.signal && o.signal.aborted)) {
+        throw new Error('mirror timeout');
+      }
+      throw e;
+    })
+    .finally(() => clearTimeout(timer));
 }
 
 async function mirrorJson(path, opts) {
