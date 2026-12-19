@@ -146,6 +146,48 @@ test('standings page by watermark, keep source mode, and refuse a missing dossie
   expect(seen.some(hit => /seasons|pilot_cards|board_standings/.test(hit.url))).toBe(false);
 });
 
+test('stats page keeps the next page when the boundary row repeats a user and score', async ({ page }) => {
+  const page1 = [];
+  for (let n = 1; n <= 49; n += 1) page1.push(row(n, { place: n }));
+  page1.push(row(50, { place: 50, callsign: 'EDGE', score: '500', created_at: '2026-11-01T00:00:50Z' }));
+  const tail = row(51, {
+    place: 51, callsign: 'SECOND', user_id: page1[49].user_id, score: '500',
+    created_at: '2026-11-02T00:00:00Z'
+  });
+  await mockMirror(page, async (route, hit) => {
+    if (hit.url.includes('deck_stats')) {
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify([{ pilots: 51, runs: 51, top_score: 1, top_score_exact: '500' }]) });
+      return;
+    }
+    if (hit.url.includes('/rpc/standings_page')) {
+      const body = JSON.parse(hit.body || '{}');
+      if (body.p_board === 'daily') {
+        await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ watermark: WM, rows: [] }) });
+        return;
+      }
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ watermark: WM, rows: body.p_cursor_score ? [tail] : page1 })
+      });
+      return;
+    }
+    if (hit.url.includes('/leaderboard_daily')) {
+      await route.fulfill({ contentType: 'application/json', body: '[]' });
+      return;
+    }
+    if (hit.url.includes('/rpc/pilot_dossier')) {
+      await route.fulfill({ contentType: 'application/json', body: 'null' });
+      return;
+    }
+    await route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"unexpected"}' });
+  });
+  await page.goto('/stats.html');
+  await expect(page.locator('#board .row')).toHaveCount(50);
+  await page.locator('#boardMore').click();
+  await expect(page.locator('#board .row')).toHaveCount(51);
+  await expect(page.locator('#board .row').last()).toContainText('SECOND');
+});
+
 test('a mirror failure stays on the page', async ({ page }) => {
   await mockMirror(page, route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"down"}' }));
   await page.goto('/stats.html');
