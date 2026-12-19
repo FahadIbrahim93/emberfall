@@ -59,7 +59,7 @@ Open `index.html` in a browser, or serve it the way Vercel does so the service w
 node tools/serve-static.mjs --port 8080   # static files only, same headers as vercel.json
 ```
 
-A local copy talks to the same Supabase project as the live site (only the publishable key ships, in `js/cloud.js`). To try schema changes, apply `supabase/migrations/` to your own project and point `js/cloud.js` at it.
+A local copy talks to the same Supabase project as the live site (only the publishable key ships, in `js/mirror-public.js`). To try schema changes, apply `supabase/migrations/` to your own project and point `js/mirror-public.js` at it.
 
 Tests need Node 22 or newer:
 
@@ -78,7 +78,7 @@ npm test                  # sim + browser + in-game self-test
 
 You can also run the self-test in the page with `index.html?selftest` (75 checks).
 
-CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 47 release tests (including 12 SQL migration tests) and 75 in-game checks.
+CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 58 release tests (including 12 SQL migration tests) and 75 in-game checks.
 
 For web game portals, `npm run build:portal` writes `dist-portal/` and `dist-portal.zip`. Portal builds keep scores on the device. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

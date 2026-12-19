@@ -16,8 +16,8 @@ The live game is static files on Vercel plus Supabase project `rgmbexmodebegllah
 - **Writes:** row-level security is on for `profiles` and `player_scores`, and `anon`/`authenticated` have no INSERT, UPDATE or DELETE grants. The write paths are `SECURITY DEFINER` functions: `submit_run_v2` (run receipts), `submit_score` (compatibility) and `set_callsign`, which live in a schema the API doesn't expose and are called through RPC wrappers.
 - **Limits:** callsigns are 3-16 characters from `[A-Za-z0-9_-]`, unique ignoring case. Scores must be 1 to 10,000,000. Each player can post 6 runs a minute and 300 a day.
 - **Reads:** the public views `leaderboard_global`, `leaderboard_daily` and `deck_stats`, all `security_invoker`.
-- **Keys:** only the publishable key ships, in `js/cloud.js`. The service role key is never committed or used by the game.
-- **Headers:** `vercel.json` sets nosniff, a referrer policy and CSP, and allows framing only from this site and `bountyboard.gg` (apex, `www` and subdomains). GitHub Pages can't set `frame-ancestors`.
+- **Keys:** only the publishable key ships, in `js/mirror-public.js`. The service role key is never committed or used by the game.
+- **Headers:** `vercel.json` sets nosniff, a referrer policy and CSP, and allows framing only from this site and `bountyboard.gg` (apex, `www` and subdomains). GitHub Pages can't set `frame-ancestors` or other custom response headers.
 
 ### Known limits
 
