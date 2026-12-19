@@ -188,13 +188,21 @@ const CLOUD = {
     const em = document.getElementById('cloudEmail'); if (em && this.otpEmail && !em.value) em.value = this.otpEmail;
     const c = document.getElementById('cloudCode'); if (c && focus) try { c.focus(); } catch (e) { }
   },
-  /* providers on in the Supabase dashboard (public settings endpoint) */
-  async providers() {
+  /* providers on in the Supabase dashboard (public settings endpoint).
+     A stalled request must not hang the account panel, so give up after
+     PROVIDERS_TIMEOUT_MS and keep the Google button hidden. */
+  async providers(timeoutMs) {
     if (this._prov) return this._prov;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs || 8000);
     try {
-      const r = await fetch(MIRROR_ORIGIN + '/auth/v1/settings', { headers: { apikey: MIRROR_KEY } });
+      const r = await fetch(MIRROR_ORIGIN + '/auth/v1/settings', {
+        headers: { apikey: MIRROR_KEY },
+        signal: ctl ? ctl.signal : undefined
+      });
       this._prov = r.ok ? ((await r.json()).external || {}) : {};
     } catch (e) { this._prov = {}; }
+    finally { if (timer) clearTimeout(timer); }
     return this._prov;
   },
   async signInGoogle() {
