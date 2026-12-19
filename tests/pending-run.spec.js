@@ -254,3 +254,25 @@ test('multiple offline runs are all delivered and a mid-post failure is queued',
   });
   expect(failedPost.pending).toContain(failedPost.id);
 });
+
+test('a local receipt failure is recorded while the acknowledged run stays delivered', async ({ page }) => {
+  await boot(page);
+  const result = await page.evaluate(async () => {
+    accountTest.user = { id: 'pilot-89', email: 'pilot@example.test', is_anonymous: false };
+    await CLOUD.refresh();
+    CLOUD.rememberRun({ id: 'receipt-run-1', mode: 'daily', day: '2026-11-10', score: 500, stats: { wave: 3 } });
+    CLOUD.lastDeliverError = null;
+    const orig = applyDailyResult;
+    applyDailyResult = () => { throw new Error('quota'); };
+    const res = await CLOUD.deliverPending();
+    applyDailyResult = orig;
+    return {
+      ok: !!(res && res.run_id === 'receipt-run-1'),
+      pending: CLOUD.queuedRuns().length,
+      error: CLOUD.lastDeliverError && CLOUD.lastDeliverError.message
+    };
+  });
+  expect(result.ok).toBe(true);
+  expect(result.pending).toBe(0);
+  expect(result.error).toBe('quota');
+});
