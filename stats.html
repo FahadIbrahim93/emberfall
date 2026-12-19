@@ -143,7 +143,8 @@ async function extendPage(state) {
   state.watermark = page.watermark;
   const rows = page.rows || [];
   if (rows.length) {
-    const mark = rows[rows.length - 1].user_id + '|' + rows[rows.length - 1].score;
+    const last = rows[rows.length - 1];
+    const mark = last.user_id + '|' + last.score + '|' + last.created_at;
     if (mark === state.mark) state.done = true;
     else { state.mark = mark; state.cursor = cursorOf(rows); state.rows = state.rows.concat(rows); }
   }
