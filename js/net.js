@@ -118,7 +118,7 @@ const NET = {
       const ids = rows.map(r => r.user_id).filter(id => id && !(id in AV));
       if (ids.length) {
         try {
-          const ps = await mirrorJson('/rest/v1/profiles?id=in.(' + ids.join(',') + ')&select=id,avatar');
+          const ps = await mirrorJson('/rest/v1/profiles?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id,avatar');
           for (const p of ps) AV[p.id] = p.avatar || null;
         } catch (e) { }
       }
@@ -291,7 +291,7 @@ function renderBoard(el, mode, highlight, _remote, myPaint) {
     const mine = r.d === highlight || r.n === (DB.get('callsign', '') || '').toUpperCase();
     return '<div class="row' + (mine ? ' me' : '') + '">' +
       '<span class="rk">' + pad2(i + 1) + '</span>' +
-      '<span class="nm">' + dot + (mine ? star : '') + esc(r.n).slice(0, 12) + (h ? ' · ' + esc(h.name) : '') + (r.f ? fitChip(r.f) : '') + '</span>' +
+      '<span class="nm">' + dot + (mine ? star : '') + esc(String(r.n == null ? '' : r.n).slice(0, 12)) + (h ? ' · ' + esc(h.name) : '') + (r.f ? fitChip(r.f) : '') + '</span>' +
       '<span class="sc">' + padN(r.s, 7) + '</span>' +
       '<span class="wv">W' + pad2(r.w || 1) + '</span></div>';
   }).join('');
@@ -670,7 +670,7 @@ function renderHangar() {
       const sealed = (META.tourBest || 0) > i;
       d.className = 'tw' + (sealed ? ' seal' : '');
       d.innerHTML = '<b>' + esc(s.name) + '</b><span>' +
-        (sealed ? 'sealed · wave ' + ((META.tourRecords || {})['w' + i] || s.waves) : 'unsealed') + '</span>';      
+        (sealed ? 'sealed · wave ' + ((META.tourRecords || {})['w' + i] || s.waves) : 'unsealed') + '</span>';
       twl.appendChild(d);
     }
   }
