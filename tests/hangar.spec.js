@@ -353,6 +353,29 @@ test('tab dots mean news, clear once seen, and the hangar draws one ship', async
   expect(errors).toEqual([]);
 });
 
+test('a preset keeps only a mod from its own pattern', async ({ page }) => {
+  const errors = await boot(page);
+  const saved = await page.evaluate(() => {
+    hgLoad({ schema: 2, presets: { vesper: [
+      { name: 'Crossed', pat: 'lance', mod: 'wideprism', f: {} },
+      { name: 'Missing', pat: 'gone', mod: 'wideprism', f: {} },
+      { name: 'Valid', pat: 'rail', mod: 'penetrator', f: {} }
+    ] } }, META);
+    return META.presets.vesper;
+  });
+  /* a seraph pattern is not a bolt pattern: the fit falls back to stock and the seraph mod goes with it */
+  expect(saved[0]).toMatchObject({ pat: 'spread', mod: '' });
+  /* a pattern that does not exist cannot keep a mod either */
+  expect(saved[1]).toMatchObject({ pat: 'spread', mod: '' });
+  /* a clean fit keeps its pattern and mod */
+  expect(saved[2]).toMatchObject({ pat: 'rail', mod: 'penetrator' });
+  await openHangar(page);
+  await page.locator('#hgtab-systems').click();
+  await page.locator('#presetList .preset').first().locator('.btn').first().click();
+  expect(await page.evaluate(() => META.arms.vesper)).toEqual({ pat: 'spread', mod: '' });
+  expect(errors).toEqual([]);
+});
+
 test('the bay strip is a keyboard tablist', async ({ page }) => {
   await boot(page);
   await openHangar(page);
