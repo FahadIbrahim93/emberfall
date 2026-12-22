@@ -188,7 +188,7 @@ const NET = {
     }
     async function legacyBoard(board, day) {
       if (board === 'daily') {
-        const rows = await mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + day +
+        const rows = await mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + encodeURIComponent(day) +
           '&select=user_id,callsign,score,stats&order=score.desc,created_at.asc&limit=50');
         return withAvatars(rows.map(r2 => Object.assign({ source_mode: 'daily' }, r2)));
       }
@@ -241,7 +241,8 @@ NET.paintMyRank = async function (rows, gmode) {
       el.classList.remove('hidden');
       return;
     }
-    const mine = await mirrorJson('/rest/v1/leaderboard_global?mode=eq.' + gmode + '&user_id=eq.' + CLOUD.user.id + '&select=score&limit=1');
+    const mine = await mirrorJson('/rest/v1/leaderboard_global?mode=eq.' + encodeURIComponent(gmode) +
+      '&user_id=eq.' + encodeURIComponent(CLOUD.user.id) + '&select=score&limit=1');
     if (!mine[0]) { el.innerHTML = '<p class="note-s">You have no ranked run yet. Your next Endless run posts here.</p>'; el.classList.remove('hidden'); return; }
     const rk = gmode === 'endless' ? await mirrorMainRank(mine[0].score) : null;
     el.innerHTML = '<div class="row me"><span class="rk">' + (rk ? fmtScore(rk) : '—') + '</span><span class="nm">' + esc(CLOUD.profile.callsign) + '<span class="hl">You</span></span><span class="sc">' + fmtScore(mine[0].score) + '</span><span class="wv"></span></div>';

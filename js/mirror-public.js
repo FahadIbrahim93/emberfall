@@ -89,7 +89,7 @@ async function mirrorPilotRow(callsign) {
   const rows = await mirrorJson('/rest/v1/profiles?callsign=ilike.' + enc + '&select=id,callsign,created_at&limit=1');
   const p = rows[0];
   if (!p) return null;
-  const best = await mirrorJson('/rest/v1/leaderboard_global?user_id=eq.' + p.id + '&mode=eq.endless&select=score&limit=1');
+  const best = await mirrorJson('/rest/v1/leaderboard_global?user_id=eq.' + encodeURIComponent(p.id) + '&mode=eq.endless&select=score&limit=1');
   return { deck_id: p.id, callsign: p.callsign, created_at: p.created_at,
     best_score: best[0] ? best[0].score : 0, runs: null, best_streak: 0, wardenfalls: 0 };
 }
@@ -99,7 +99,7 @@ async function mirrorModeBest(pilotId, mode) {
   const m = MIRROR_MODE[mode];
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !m) return null;
   const view = m === 'daily' ? 'leaderboard_daily' : 'leaderboard_global';
-  const rows = await mirrorJson('/rest/v1/' + view + '?user_id=eq.' + id +
+  const rows = await mirrorJson('/rest/v1/' + view + '?user_id=eq.' + encodeURIComponent(id) +
     (m === 'daily' ? '' : '&mode=eq.' + m) +
     '&select=score,stats&order=score.desc,created_at.asc&limit=1');
   const r = rows[0];

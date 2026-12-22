@@ -258,11 +258,15 @@ function presetClean(p, hullId) {
   const name = String(p.name == null ? '' : p.name).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || 'Preset';
   const cls = armsClass(hullId);
   const pat = armsItem(p.pat), mod = armsItem(p.mod);
+  /* Resolve the pattern first: a mod is kept only when it belongs to the
+     pattern the preset will really wear. A wrong-hull pattern falls back to
+     stock, and its mod must fall with it, or the fit pairs two hulls. */
+  const patId = pat && pat.kind === 'pattern' && pat.hull === cls ? pat.id : ARMS_STOCK[cls];
   const f = objOf(p.f);
   const out = {
     name,
-    pat: pat && pat.kind === 'pattern' && pat.hull === cls ? pat.id : ARMS_STOCK[cls],
-    mod: mod && mod.kind === 'mod' && pat && mod.parent === pat.id ? mod.id : '',
+    pat: patId,
+    mod: mod && mod.kind === 'mod' && mod.parent === patId ? mod.id : '',
     sigil: typeof p.sigil === 'string' && SIGILS.some(g => g.id === p.sigil) ? p.sigil : '',
     modA: moduleItem(p.modA) ? p.modA : '',
     modB: moduleItem(p.modB) && p.modB !== p.modA ? p.modB : '',
@@ -337,8 +341,8 @@ function fittedArms(hullId) {
   return a || { pat: ARMS_STOCK[armsClass(hullId)], mod: '' };
 }
 /* Today's ceiling, per stat, across every hull with every legacy refit and
-   the strongest legacy sigil — computed from the live tables. Gear may help a
-   pilot reach it sooner; it never takes anyone above it. */
+   the strongest legacy sigil — computed from the live tables. Gear may help
+   a pilot reach it sooner; it never takes anyone above it. */
 function powerCeiling() {
   const mx = k => Math.max.apply(null, HULLS.map(h => h[k]));
   return {
@@ -1192,7 +1196,10 @@ function renderPresets() {
       AU.ui();
       const own = id => !id || META.armsOwned.includes(id) || (armsItem(id) || {}).cost === 0;
       if (!own(p.pat) || !own(p.mod)) { note('That preset uses gear you no longer own', 'bad'); return; }
-      META.arms[h.id] = { pat: p.pat, mod: p.mod };
+      /* Never wear a mod from another pattern: an old save may still hold one. */
+      const pat = armsItem(p.pat), mod = armsItem(p.mod);
+      const patId = pat && pat.kind === 'pattern' && pat.hull === armsClass(h.id) ? pat.id : ARMS_STOCK[armsClass(h.id)];
+      META.arms[h.id] = { pat: patId, mod: mod && mod.kind === 'mod' && mod.parent === patId ? mod.id : '' };
       const okMod = id => id && META.modules.includes(id) ? id : '';
       META.loadout[h.id] = { sigil: p.sigil && META.sigils.includes(p.sigil) ? p.sigil : '', modA: okMod(p.modA), modB: META.slotB ? okMod(p.modB) : '' };
       META.sigil = META.loadout[h.id].sigil || null;
