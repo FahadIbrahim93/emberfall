@@ -78,6 +78,9 @@ const CLOUD = {
       s.onerror = () => { this.loading = null; res(null); };
       document.head.appendChild(s);
     });
+    /* a failed start must not stick for the session: drop the cached promise
+       so the next load() tries again (the executor above may already have run) */
+    this.loading = this.loading.then(sb => { if (!sb) this.loading = null; return sb; });
     return this.loading;
   },
   async refresh() {
