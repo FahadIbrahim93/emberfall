@@ -98,7 +98,7 @@ For web game portals, `npm run build:portal` writes `dist-portal/` and `dist-por
 - [docs/DATABASE.md](docs/DATABASE.md): the Supabase schema
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): hosting, Supabase setup, portal builds
 - [docs/ROADMAP.md](docs/ROADMAP.md): what's next
-- [docs/adr/](docs/adr/): design decisions ([ADR 0004](docs/adr/0004-adr.md) is the current one)
+- [docs/adr/](docs/adr/): design decisions ([ADR 0004](docs/adr/0004-supabase-source-of-truth.md) is the current one)
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
 - [Press kit](docs/press-kit.md)
 
