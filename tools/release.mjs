@@ -61,7 +61,7 @@ const sh = (cmd, args) => {
 /* ── the seven version sites (footline/header/README-title share one file
       each with a second site; sw's number is cache-generation, bumped on
       every release so installs refresh) ──────────────────────────────── */
-const VERSION_RE = /(\d+\.\d+\.\d+)/;
+const VERSION_RE = /^\d+\.\d+\.\d+$/;
 
 function stamps() {
   const index = read('index.html');
@@ -100,7 +100,8 @@ function audit() {
 
 function stamp(toVersion, codename, note) {
   if (!VERSION_RE.test(toVersion + '')) fail('version must look like 4.16.0');
-  if (/[<>"]/.test(note)) fail('note must be plain prose (no <, >, ")');
+  if (/[<>"\r\n]/.test(codename)) fail('codename must be plain prose (no <, >, ", newlines)');
+  if (/[<>"\r\n]/.test(note)) fail('note must be plain prose (no <, >, ", newlines)');
   const s = stamps();
   const from = s.foot;
   audit();
