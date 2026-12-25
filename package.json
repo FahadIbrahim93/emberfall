@@ -18,7 +18,7 @@
     "replay:record": "node tools/replay-record.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "1.66.0",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.1.2",
