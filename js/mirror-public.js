@@ -75,7 +75,8 @@ async function mirrorMainRank(bestScore) {
   if (!r.ok) throw new Error('mirror rank ' + r.status);
   const range = r.headers.get('content-range') || '';
   const m = range.match(/\/(\d+)\s*$/);
-  return m ? parseInt(m[1], 10) + 1 : 1;
+  /* No count in the answer: the rank is unknown. Never claim first place. */
+  return m ? parseInt(m[1], 10) + 1 : null;
 }
 
 /* A public profile: callsign (case-insensitive, exact) + best endless run.
