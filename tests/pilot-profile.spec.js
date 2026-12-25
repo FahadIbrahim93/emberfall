@@ -46,6 +46,22 @@ test('mirror hardening: wildcard guard, integer checks, paint allowlist', async 
   expect(r.hits.length).toBe(0);
 });
 
+test('a rank read without a count is unknown, not first place', async ({ page }) => {
+  await page.goto('/pilot.html');
+  const r = await page.evaluate(async () => {
+    const realFetch = window.fetch;
+    try {
+      window.fetch = () => Promise.resolve(new Response('[]', { status: 200 }));
+      const noHeader = await mirrorMainRank('1200');
+      window.fetch = () => Promise.resolve(new Response('[]', { status: 200, headers: { 'content-range': '0-0/4' } }));
+      const counted = await mirrorMainRank('1200');
+      return { noHeader, counted };
+    } finally { window.fetch = realFetch; }
+  });
+  expect(r.noHeader).toBeNull();
+  expect(r.counted).toBe(5);
+});
+
 test('pilot lookup escapes _ and names only public columns', async ({ page }) => {
   await page.goto('/pilot.html');
   const hits = await page.evaluate(async () => {

@@ -193,20 +193,24 @@ const CLOUD = {
   },
   /* providers on in the Supabase dashboard (public settings endpoint).
      A stalled request must not hang the account panel, so give up after
-     PROVIDERS_TIMEOUT_MS and keep the Google button hidden. */
+     PROVIDERS_TIMEOUT_MS and keep the Google button hidden. Only a successful
+     answer is cached: a failed lookup is retried the next time the account
+     panel opens instead of hiding Google sign-in for the whole session. */
   async providers(timeoutMs) {
     if (this._prov) return this._prov;
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs || 8000);
+    let loaded = null;
     try {
       const r = await fetch(MIRROR_ORIGIN + '/auth/v1/settings', {
         headers: { apikey: MIRROR_KEY },
         signal: ctl ? ctl.signal : undefined
       });
-      this._prov = r.ok ? ((await r.json()).external || {}) : {};
-    } catch (e) { this._prov = {}; }
+      if (r.ok) loaded = (await r.json()).external || {};
+    } catch (e) { }
     finally { if (timer) clearTimeout(timer); }
-    return this._prov;
+    if (loaded) this._prov = loaded;
+    return loaded || {};
   },
   async signInGoogle() {
     const sb = await this.load(); if (!sb) throw new Error('offline');
