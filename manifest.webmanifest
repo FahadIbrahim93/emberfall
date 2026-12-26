@@ -2,7 +2,7 @@
   "name": "EMBERFALL",
   "short_name": "EMBERFALL",
   "description": "An orbital intercept shooter. Hold the last corridor. Plays offline, on anything.",
-  "id": "./",
+  "id": "./index.html",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
