@@ -23,10 +23,26 @@ const MIRROR_KEY = 'sb_publishable_AXsBx7XpoUMLPVTyb4Rkhg_EDt_gB1Y';
    Rush has no public board: it stays on the device. */
 const MIRROR_MODE = { main: 'endless', daily: 'daily', school: 'school' };
 
+/* A stalled request must not leave a board loading forever. Every mirror
+   call gives up after MIRROR_TIMEOUT_MS so the UI can show its fallback. */
+const MIRROR_TIMEOUT_MS = 15000;
 function mirrorRest(path, opts) {
   const o = opts || {};
   const headers = Object.assign({ apikey: MIRROR_KEY }, o.headers || {});
-  return fetch(MIRROR_ORIGIN + path, Object.assign({}, o, { headers }));
+  const init = Object.assign({}, o, { headers });
+  delete init.timeoutMs;
+  const ctl = new AbortController();
+  init.signal = o.signal && typeof AbortSignal.any === 'function'
+    ? AbortSignal.any([o.signal, ctl.signal]) : ctl.signal;
+  const timer = setTimeout(() => ctl.abort(), o.timeoutMs || MIRROR_TIMEOUT_MS);
+  return fetch(MIRROR_ORIGIN + path, init)
+    .catch(e => {
+      if (e && e.name === 'AbortError' && !(o.signal && o.signal.aborted)) {
+        throw new Error('mirror timeout');
+      }
+      throw e;
+    })
+    .finally(() => clearTimeout(timer));
 }
 
 async function mirrorJson(path, opts) {
@@ -59,7 +75,8 @@ async function mirrorMainRank(bestScore) {
   if (!r.ok) throw new Error('mirror rank ' + r.status);
   const range = r.headers.get('content-range') || '';
   const m = range.match(/\/(\d+)\s*$/);
-  return m ? parseInt(m[1], 10) + 1 : 1;
+  /* No count in the answer: the rank is unknown. Never claim first place. */
+  return m ? parseInt(m[1], 10) + 1 : null;
 }
 
 /* A public profile: callsign (case-insensitive, exact) + best endless run.
@@ -73,7 +90,7 @@ async function mirrorPilotRow(callsign) {
   const rows = await mirrorJson('/rest/v1/profiles?callsign=ilike.' + enc + '&select=id,callsign,created_at&limit=1');
   const p = rows[0];
   if (!p) return null;
-  const best = await mirrorJson('/rest/v1/leaderboard_global?user_id=eq.' + p.id + '&mode=eq.endless&select=score&limit=1');
+  const best = await mirrorJson('/rest/v1/leaderboard_global?user_id=eq.' + encodeURIComponent(p.id) + '&mode=eq.endless&select=score&limit=1');
   return { deck_id: p.id, callsign: p.callsign, created_at: p.created_at,
     best_score: best[0] ? best[0].score : 0, runs: null, best_streak: 0, wardenfalls: 0 };
 }
@@ -83,7 +100,7 @@ async function mirrorModeBest(pilotId, mode) {
   const m = MIRROR_MODE[mode];
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !m) return null;
   const view = m === 'daily' ? 'leaderboard_daily' : 'leaderboard_global';
-  const rows = await mirrorJson('/rest/v1/' + view + '?user_id=eq.' + id +
+  const rows = await mirrorJson('/rest/v1/' + view + '?user_id=eq.' + encodeURIComponent(id) +
     (m === 'daily' ? '' : '&mode=eq.' + m) +
     '&select=score,stats&order=score.desc,created_at.asc&limit=1');
   const r = rows[0];
