@@ -8266,13 +8266,26 @@ const NOTES = [
 ];
 const notesSeen = () => DB.get('notesSeen', '');
 let notesAutoOffered = false;   // the unread-release offer happens once per load, on first title
+/* Changelog items are escaped, then only the known-safe markup already used
+   in NOTES is restored: <b> labels and the entities &#39; &apos; &amp;
+   &nbsp; &times;. Anything else stays text, so a decoded <svg> cannot run. */
+function noteHtml(escaped) {
+  return String(escaped)
+    .replace(/&lt;b&gt;/g, '<b>')
+    .replace(/&lt;\/b&gt;/g, '</b>')
+    .replace(/&amp;#39;/g, '&#39;')
+    .replace(/&amp;apos;/g, '&apos;')
+    .replace(/&amp;nbsp;/g, '&nbsp;')
+    .replace(/&amp;times;/g, '&times;')
+    .replace(/&amp;amp;/g, '&amp;');
+}
 function renderNotes() {
   $('notesBody').innerHTML = NOTES.map((n, i) =>
     '<div>' +
     '<h3 style="color:' + (i === 0 && n.v !== notesSeen() ? 'var(--amber)' : 'var(--dim)') + ';margin-bottom:8px">v' + esc(n.v) +
     (i === 0 && n.v !== notesSeen() ? ' <span style="color:var(--gold);font-size:.55rem;letter-spacing:.2em">● NEW</span>' : '') + '</h3>' +
     '<div style="display:grid;gap:6px">' + n.items.map(it =>
-      '<p style="color:var(--dim);font-size:.74rem;line-height:1.65">· ' + esc(it) + '</p>').join('') +
+      '<p style="color:var(--dim);font-size:.74rem;line-height:1.65">· ' + noteHtml(esc(it)) + '</p>').join('') +
     '</div></div>').join('');
 }
 function openNotes() {

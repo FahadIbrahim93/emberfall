@@ -86,12 +86,36 @@ test('release stamp rejects JavaScript escapes that would become markup', () => 
   }
 });
 
-test('renderNotes writes changelog items as escaped text', () => {
+test('renderNotes keeps existing bold changelog markup and entities', () => {
   const index = fs.readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+  const notes = index.match(/const NOTES = \[([\s\S]*?)\n\];/);
+  assert.ok(notes, 'NOTES array is missing');
+  assert.match(notes[1], /<b>/);
+  assert.match(notes[1], /&#39;|&apos;/);
   const render = index.match(/function renderNotes\(\) \{[\s\S]*?\n\}/);
   assert.ok(render, 'renderNotes() is missing');
-  assert.match(render[0], /esc\(it\)/);
+  assert.match(render[0], /noteHtml\(esc\(it\)\)/);
+  assert.doesNotMatch(render[0], /\+ esc\(it\) \+/);
   assert.doesNotMatch(render[0], /\+ it \+/);
+
+  const escSrc = index.match(/function esc\(s\) \{[\s\S]*?\n\}/);
+  const noteSrc = index.match(/function noteHtml\(escaped\) \{[\s\S]*?\n\}/);
+  assert.ok(escSrc && noteSrc, 'esc() or noteHtml() is missing');
+  const noteHtml = new Function(escSrc[0] + '\n' + noteSrc[0] + '\nreturn noteHtml;')();
+  const esc = new Function(escSrc[0] + '\nreturn esc;')();
+
+  const bold = '<b>Pinned boots stay pinned</b> — the operator&apos;s intent and the world&#39;s key.';
+  const rendered = noteHtml(esc(bold));
+  assert.match(rendered, /<b>Pinned boots stay pinned<\/b>/);
+  assert.doesNotMatch(rendered, /&lt;b&gt;/);
+  assert.match(rendered, /operator&apos;s/);
+  assert.match(rendered, /world&#39;s/);
+  assert.doesNotMatch(rendered, /&amp;apos;|&amp;#39;/);
+
+  const decodedEscape = '\u003csvg onload=alert(1)\u003e';
+  const blocked = noteHtml(esc(decodedEscape));
+  assert.equal(blocked, '&lt;svg onload=alert(1)&gt;');
+  assert.doesNotMatch(blocked, /<svg/i);
 });
 
 test('release stamp bumps every site and the audit passes afterwards', () => {
