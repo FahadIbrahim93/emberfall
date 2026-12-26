@@ -73,6 +73,27 @@ test('release stamp rejects markup and newlines in the codename or note', () => 
   }
 });
 
+test('release stamp rejects JavaScript escapes that would become markup', () => {
+  const escaped = '\\u003csvg onload=alert(1)\\u003e';
+  for (const args of [['4.33.0', 'Glass', escaped], ['4.33.0', escaped, 'A note']]) {
+    const root = fixture();
+    const before = snapshot(root);
+    const r = run(root, ['stamp', ...args]);
+    assert.notEqual(r.status, 0, 'escaped markup was accepted');
+    assert.match(r.stderr, /must be plain prose/);
+    assert.deepEqual(snapshot(root), before);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('renderNotes writes changelog items as escaped text', () => {
+  const index = fs.readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+  const render = index.match(/function renderNotes\(\) \{[\s\S]*?\n\}/);
+  assert.ok(render, 'renderNotes() is missing');
+  assert.match(render[0], /esc\(it\)/);
+  assert.doesNotMatch(render[0], /\+ it \+/);
+});
+
 test('release stamp bumps every site and the audit passes afterwards', () => {
   const root = fixture();
   const r = run(root, ['stamp', '4.33.0', 'Glass', 'A calm release']);

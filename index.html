@@ -8272,7 +8272,7 @@ function renderNotes() {
     '<h3 style="color:' + (i === 0 && n.v !== notesSeen() ? 'var(--amber)' : 'var(--dim)') + ';margin-bottom:8px">v' + esc(n.v) +
     (i === 0 && n.v !== notesSeen() ? ' <span style="color:var(--gold);font-size:.55rem;letter-spacing:.2em">● NEW</span>' : '') + '</h3>' +
     '<div style="display:grid;gap:6px">' + n.items.map(it =>
-      '<p style="color:var(--dim);font-size:.74rem;line-height:1.65">· ' + it + '</p>').join('') +
+      '<p style="color:var(--dim);font-size:.74rem;line-height:1.65">· ' + esc(it) + '</p>').join('') +
     '</div></div>').join('');
 }
 function openNotes() {
