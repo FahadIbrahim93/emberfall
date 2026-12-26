@@ -144,6 +144,11 @@ function onKeyDown(e) {
   }
 }
 function onKeyUp(e) { INPUT.keys[e.code] = false; }
+/* A window that loses focus sends no keyup for a held key. Drop every key so
+   the ship does not drift or fire on return until the pilot presses again. */
+function dropKeys() {
+  for (const k in INPUT.keys) INPUT.keys[k] = false;
+}
 
 function trapTab(e, root) {
   if (!root) return;
@@ -346,9 +351,10 @@ function initInput() {
   addEventListener('gamepaddisconnected', () => { INPUT.padIndex = null; });
   addEventListener('resize', () => { resize(); }, { passive: true });
   addEventListener('orientationchange', () => setTimeout(resize, 220));
-  addEventListener('blur', () => { if (GAME.state === 'playing' && !GAME.paused) pauseRun(); });
+  addEventListener('blur', () => { dropKeys(); if (GAME.state === 'playing' && !GAME.paused) pauseRun(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      dropKeys();
       if (GAME.state === 'playing' && !GAME.paused) pauseRun();
       wakeLock = null;   /* the browser releases the lock while hidden */
     } else {
