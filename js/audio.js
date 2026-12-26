@@ -210,7 +210,8 @@ const AU = {
   death(type, tier) {
     if (!this.ready) return;
     const voice = DEATH_VOICE[type] || 'pop';
-    if (!this.gate('dth' + voice, voice === 'pop' ? 70 : 45)) return;
+    /* gate() is true when this voice fired too recently: skip that one */
+    if (this.gate('dth' + voice, voice === 'pop' ? 70 : 45)) return;
     const t = this.ctx.currentTime;
     if (voice === 'pop') {
       /* light frame venting — quick hollow thump */
