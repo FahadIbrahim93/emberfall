@@ -11,7 +11,10 @@ function serve(handler) {
     const server = http.createServer(handler);
     server.listen(0, '127.0.0.1', () => resolve({
       url: `http://127.0.0.1:${server.address().port}`,
-      close: () => new Promise(done => server.close(done))
+      close: () => new Promise(done => {
+        server.close(done);
+        if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      })
     }));
   });
 }
@@ -36,6 +39,19 @@ function run(args, env) {
 
 test('stats-snapshot gives up on a stalled mirror instead of hanging', async () => {
   const stalled = await serve(() => { /* never answer */ });
+  try {
+    const r = await run(['--check'], { SUPABASE_URL: stalled.url, STATS_SNAPSHOT_TIMEOUT_MS: '200' });
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /timed out after 200 ms/);
+    assert.ok(r.ms < 5000, `took ${r.ms} ms`);
+  } finally { await stalled.close(); }
+});
+
+test('stats-snapshot gives up when the mirror stalls while sending the body', async () => {
+  const stalled = await serve((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.write('['); /* headers arrived; body never finishes */
+  });
   try {
     const r = await run(['--check'], { SUPABASE_URL: stalled.url, STATS_SNAPSHOT_TIMEOUT_MS: '200' });
     assert.equal(r.code, 1);

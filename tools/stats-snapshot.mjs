@@ -28,24 +28,27 @@ const TIMEOUT_MS = Math.max(1, Number(process.env.STATS_SNAPSHOT_TIMEOUT_MS) || 
 
 const ctl = new AbortController();
 const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-let res;
+let res, rows;
 try {
+  /* Keep the abort deadline active until the body is consumed. fetch()
+     resolves when headers arrive; a mirror that stalls mid-body would
+     otherwise hang on res.json() after the timer was already cleared. */
   res = await fetch(`${URL_}/rest/v1/deck_stats?select=pilots,runs,top_score,updated_at`, {
     headers: { apikey: KEY }, signal: ctl.signal
   });
+  if (!res.ok) {
+    console.error(`stats-snapshot: mirror read failed ${res.status}`);
+    process.exit(1);
+  }
+  rows = await res.json();
 } catch (e) {
-  clearTimeout(timer);
   console.error(ctl.signal.aborted
     ? `stats-snapshot: mirror read timed out after ${TIMEOUT_MS} ms`
     : `stats-snapshot: mirror read failed (${String(e && e.message || e).slice(0, 120)})`);
   process.exit(1);
+} finally {
+  clearTimeout(timer);
 }
-clearTimeout(timer);
-if (!res.ok) {
-  console.error(`stats-snapshot: mirror read failed ${res.status}`);
-  process.exit(1);
-}
-const rows = await res.json();
 if (!Array.isArray(rows) || !rows.length) {
   console.error('stats-snapshot: no deck_stats row — is the leaderboard migration applied?');
   process.exit(1);
