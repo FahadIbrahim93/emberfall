@@ -61,7 +61,7 @@ const sh = (cmd, args) => {
 /* ── the seven version sites (footline/header/README-title share one file
       each with a second site; sw's number is cache-generation, bumped on
       every release so installs refresh) ──────────────────────────────── */
-const VERSION_RE = /(\d+\.\d+\.\d+)/;
+const VERSION_RE = /^\d+\.\d+\.\d+$/;
 
 function stamps() {
   const index = read('index.html');
@@ -100,7 +100,12 @@ function audit() {
 
 function stamp(toVersion, codename, note) {
   if (!VERSION_RE.test(toVersion + '')) fail('version must look like 4.16.0');
-  if (/[<>"]/.test(note)) fail('note must be plain prose (no <, >, ")');
+  /* Literal markup is not enough: a note such as \u003csvg ...\u003e has no
+     raw < or >, but stamp() writes it into a JavaScript string. Reject
+     backslashes too, then serialize with JSON.stringify so any remaining
+     escape stays data rather than becoming markup at runtime. */
+  if (/[<>"\\\r\n]/.test(codename)) fail('codename must be plain prose (no <, >, ", \\, newlines)');
+  if (/[<>"\\\r\n]/.test(note)) fail('note must be plain prose (no <, >, ", \\, newlines)');
   const s = stamps();
   const from = s.foot;
   audit();
@@ -114,7 +119,7 @@ function stamp(toVersion, codename, note) {
   const eol = index.includes('\r\n') ? '\r\n' : '\n';
   const notesRe = /const NOTES = \[\r?\n/;
   if (!notesRe.test(index)) fail('could not find the NOTES array anchor');
-  const entry = ['  {', "    v: '" + toVersion + "',", '    items: [', "      '" + note.replace(/'/g, '&#39;') + "'", '    ]', '  },', ''].join(eol);
+  const entry = ['  {', "    v: '" + toVersion + "',", '    items: [', '      ' + JSON.stringify(note), '    ]', '  },', ''].join(eol);
   index = index.replace(notesRe, m => m + entry);
   /* selftest assertion */
   index = index.replace(/NOTES\[0\]\.v === '\d+\.\d+\.\d+'/, `NOTES[0].v === '${toVersion}'`);

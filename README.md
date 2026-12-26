@@ -78,7 +78,7 @@ npm test                  # sim + browser + in-game self-test
 
 You can also run the self-test in the page with `index.html?selftest` (75 checks).
 
-CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 61 release tests (including 12 SQL migration tests) and 75 in-game checks.
+CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 66 release tests (including 12 SQL migration tests) and 75 in-game checks.
 
 For web game portals, `npm run build:portal` writes `dist-portal/` and `dist-portal.zip`. Portal builds keep scores on the device. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
