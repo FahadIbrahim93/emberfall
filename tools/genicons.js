@@ -95,6 +95,7 @@ for (const size of [192, 512]) {
 const manifest = {
   name: 'EMBERFALL', short_name: 'EMBERFALL',
   description: 'An orbital intercept shooter. Hold the last corridor. Plays offline, on anything.',
+  id: './index.html', lang: 'en',
   start_url: './index.html', scope: './', display: 'fullscreen', orientation: 'any',
   background_color: '#03050b', theme_color: '#03050b',
   icons: [
