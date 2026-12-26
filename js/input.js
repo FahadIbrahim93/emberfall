@@ -18,6 +18,8 @@ const INPUT = {
 };
 let padPrev = {};
 let wakeLock = null;
+let wakeWanted = false;
+let wakeBusy = null;
 
 function isTouchDevice() {
   /* any-pointer:coarse catches hybrids whose PRIMARY pointer is a mouse
@@ -300,11 +302,29 @@ function toggleFullscreen() {
     }
   } catch (e) { }
 }
-async function keepAwake(on) {
-  try {
-    if (on && 'wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen');
-    else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
-  } catch (e) { }
+/* The browser releases a screen wake lock when the page is hidden, and a
+   released lock cannot be used again. Keep the pilot's intent separate from
+   the current lock, then acquire a fresh lock when the page is visible. */
+function keepAwake(on) {
+  wakeWanted = !!on;
+  if (wakeBusy) return wakeBusy;
+  wakeBusy = (async () => {
+    try {
+      if (!wakeWanted) {
+        const held = wakeLock;
+        wakeLock = null;
+        if (held) await held.release();
+      } else if (!wakeLock && !document.hidden && 'wakeLock' in navigator) {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!wakeWanted || document.hidden) { try { await lock.release(); } catch (e) { } return; }
+        wakeLock = lock;
+        if (lock.addEventListener) {
+          lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+        }
+      }
+    } catch (e) { }
+  })().finally(() => { wakeBusy = null; });
+  return wakeBusy;
 }
 
 /* every listener the input scheme owns, bound once by the core at boot */
@@ -328,7 +348,12 @@ function initInput() {
   addEventListener('orientationchange', () => setTimeout(resize, 220));
   addEventListener('blur', () => { if (GAME.state === 'playing' && !GAME.paused) pauseRun(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && GAME.state === 'playing' && !GAME.paused) pauseRun();
-    if (!document.hidden) AU.resume();
+    if (document.hidden) {
+      if (GAME.state === 'playing' && !GAME.paused) pauseRun();
+      wakeLock = null;   /* the browser releases the lock while hidden */
+    } else {
+      AU.resume();
+      if (wakeWanted) keepAwake(true);
+    }
   });
 }

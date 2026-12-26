@@ -19,6 +19,9 @@ const CLOUD = {
   _pendingPromise: null,
   _pendingDelivered: false,
   _pendingUser: null,
+  /* Last failure while applying an acknowledged Daily receipt locally.
+     Kept for debugging; the run was already accepted by the server. */
+  lastDeliverError: null,
 
   /* Posting consent is independent of Auth. Keep the old guest flag so a
      previously chosen local-only session stays local after upgrading. */
@@ -75,6 +78,9 @@ const CLOUD = {
       s.onerror = () => { this.loading = null; res(null); };
       document.head.appendChild(s);
     });
+    /* a failed start must not stick for the session: drop the cached promise
+       so the next load() tries again (the executor above may already have run) */
+    this.loading = this.loading.then(sb => { if (!sb) this.loading = null; return sb; });
     return this.loading;
   },
   async refresh() {
@@ -185,14 +191,26 @@ const CLOUD = {
     const em = document.getElementById('cloudEmail'); if (em && this.otpEmail && !em.value) em.value = this.otpEmail;
     const c = document.getElementById('cloudCode'); if (c && focus) try { c.focus(); } catch (e) { }
   },
-  /* providers on in the Supabase dashboard (public settings endpoint) */
-  async providers() {
+  /* providers on in the Supabase dashboard (public settings endpoint).
+     A stalled request must not hang the account panel, so give up after
+     PROVIDERS_TIMEOUT_MS and keep the Google button hidden. Only a successful
+     answer is cached: a failed lookup is retried the next time the account
+     panel opens instead of hiding Google sign-in for the whole session. */
+  async providers(timeoutMs) {
     if (this._prov) return this._prov;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs || 8000);
+    let loaded = null;
     try {
-      const r = await fetch(MIRROR_ORIGIN + '/auth/v1/settings', { headers: { apikey: MIRROR_KEY } });
-      this._prov = r.ok ? ((await r.json()).external || {}) : {};
-    } catch (e) { this._prov = {}; }
-    return this._prov;
+      const r = await fetch(MIRROR_ORIGIN + '/auth/v1/settings', {
+        headers: { apikey: MIRROR_KEY },
+        signal: ctl ? ctl.signal : undefined
+      });
+      if (r.ok) loaded = (await r.json()).external || {};
+    } catch (e) { }
+    finally { if (timer) clearTimeout(timer); }
+    if (loaded) this._prov = loaded;
+    return loaded || {};
   },
   async signInGoogle() {
     const sb = await this.load(); if (!sb) throw new Error('offline');
@@ -305,7 +323,12 @@ const CLOUD = {
         this.forgetRun({ id: q.id, owner: this.user.id });
         last = res;
         if (res.daily && typeof applyDailyResult === 'function') {
-          try { applyDailyResult(res, q.day || undefined); } catch (e) { }
+          try {
+            applyDailyResult(res, q.day || undefined);
+            this.lastDeliverError = null;
+          } catch (e) {
+            this.lastDeliverError = { message: String(e && e.message || e).slice(0, 200), at: Date.now() };
+          }
         }
         try {
           if (typeof note === 'function') note(res.daily
@@ -341,9 +364,9 @@ const CLOUD = {
     const id = this.user.id, day = new Date().toISOString().slice(0, 10);
     const [g, d, n] = await Promise.all([
       /* Compatibility reader: the folded endless view, until standings_page is applied. */
-      mirrorJson('/rest/v1/leaderboard_global?mode=eq.endless&user_id=eq.' + id + '&select=score&limit=1').catch(() => []),
-      mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + day + '&user_id=eq.' + id + '&select=score&limit=1').catch(() => []),
-      mirrorRest('/rest/v1/player_scores?user_id=eq.' + id + '&select=id', { headers: { Prefer: 'count=exact', Range: '0-0' } })
+      mirrorJson('/rest/v1/leaderboard_global?mode=eq.endless&user_id=eq.' + encodeURIComponent(id) + '&select=score&limit=1').catch(() => []),
+      mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + encodeURIComponent(day) + '&user_id=eq.' + encodeURIComponent(id) + '&select=score&limit=1').catch(() => []),
+      mirrorRest('/rest/v1/player_scores?user_id=eq.' + encodeURIComponent(id) + '&select=id', { headers: { Prefer: 'count=exact', Range: '0-0' } })
         .then(r => +((r.headers.get('content-range') || '').split('/')[1] || 0)).catch(() => 0)
     ]);
     const best = g[0] ? g[0].score : 0;

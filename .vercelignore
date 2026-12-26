@@ -7,7 +7,7 @@ deadscan.js
 package.json
 package-lock.json
 playwright.config.js
-vitest.config.ts
+vitest.config.mts
 tools
 tests
 packages

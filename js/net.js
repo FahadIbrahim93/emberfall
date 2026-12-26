@@ -118,7 +118,7 @@ const NET = {
       const ids = rows.map(r => r.user_id).filter(id => id && !(id in AV));
       if (ids.length) {
         try {
-          const ps = await mirrorJson('/rest/v1/profiles?id=in.(' + ids.join(',') + ')&select=id,avatar');
+          const ps = await mirrorJson('/rest/v1/profiles?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id,avatar');
           for (const p of ps) AV[p.id] = p.avatar || null;
         } catch (e) { }
       }
@@ -188,7 +188,7 @@ const NET = {
     }
     async function legacyBoard(board, day) {
       if (board === 'daily') {
-        const rows = await mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + day +
+        const rows = await mirrorJson('/rest/v1/leaderboard_daily?day=eq.' + encodeURIComponent(day) +
           '&select=user_id,callsign,score,stats&order=score.desc,created_at.asc&limit=50');
         return withAvatars(rows.map(r2 => Object.assign({ source_mode: 'daily' }, r2)));
       }
@@ -241,7 +241,8 @@ NET.paintMyRank = async function (rows, gmode) {
       el.classList.remove('hidden');
       return;
     }
-    const mine = await mirrorJson('/rest/v1/leaderboard_global?mode=eq.' + gmode + '&user_id=eq.' + CLOUD.user.id + '&select=score&limit=1');
+    const mine = await mirrorJson('/rest/v1/leaderboard_global?mode=eq.' + encodeURIComponent(gmode) +
+      '&user_id=eq.' + encodeURIComponent(CLOUD.user.id) + '&select=score&limit=1');
     if (!mine[0]) { el.innerHTML = '<p class="note-s">You have no ranked run yet. Your next Endless run posts here.</p>'; el.classList.remove('hidden'); return; }
     const rk = gmode === 'endless' ? await mirrorMainRank(mine[0].score) : null;
     el.innerHTML = '<div class="row me"><span class="rk">' + (rk ? fmtScore(rk) : '—') + '</span><span class="nm">' + esc(CLOUD.profile.callsign) + '<span class="hl">You</span></span><span class="sc">' + fmtScore(mine[0].score) + '</span><span class="wv"></span></div>';
@@ -291,7 +292,7 @@ function renderBoard(el, mode, highlight, _remote, myPaint) {
     const mine = r.d === highlight || r.n === (DB.get('callsign', '') || '').toUpperCase();
     return '<div class="row' + (mine ? ' me' : '') + '">' +
       '<span class="rk">' + pad2(i + 1) + '</span>' +
-      '<span class="nm">' + dot + (mine ? star : '') + esc(r.n).slice(0, 12) + (h ? ' · ' + esc(h.name) : '') + (r.f ? fitChip(r.f) : '') + '</span>' +
+      '<span class="nm">' + dot + (mine ? star : '') + esc(String(r.n == null ? '' : r.n).slice(0, 12)) + (h ? ' · ' + esc(h.name) : '') + (r.f ? fitChip(r.f) : '') + '</span>' +
       '<span class="sc">' + padN(r.s, 7) + '</span>' +
       '<span class="wv">W' + pad2(r.w || 1) + '</span></div>';
   }).join('');
@@ -670,7 +671,7 @@ function renderHangar() {
       const sealed = (META.tourBest || 0) > i;
       d.className = 'tw' + (sealed ? ' seal' : '');
       d.innerHTML = '<b>' + esc(s.name) + '</b><span>' +
-        (sealed ? 'sealed · wave ' + ((META.tourRecords || {})['w' + i] || s.waves) : 'unsealed') + '</span>';      
+        (sealed ? 'sealed · wave ' + ((META.tourRecords || {})['w' + i] || s.waves) : 'unsealed') + '</span>';
       twl.appendChild(d);
     }
   }
