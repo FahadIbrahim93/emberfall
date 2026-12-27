@@ -71,6 +71,20 @@ function dashDirection() {
   return [0, -1];
 }
 
+/* ── one modal stack ─────────────────────────────────────────────────
+   Every dialog surface registers here, topmost first, so the in-game
+   confirm wins over settings and a confirm opened from the hangar can
+   never walk back to the title. Notes and Pilot data used to be the two
+   surfaces with no Escape and no focus trap at all: Tab escaped to the
+   page behind the dialog. The keyboard and the pad both read it. */
+const MODAL_IDS = ['s-ask', 's-set', 's-notes', 's-save', 's-boons', 's-over', 's-pause'];
+const topModal = () => MODAL_IDS.find(id => {
+  const el = $(id);
+  return !!el && el.classList.contains('on');
+}) || null;
+/* the account/boards sheet (js/net.js) owns its own Escape and trap */
+const sheetOn = () => { const s = $('acctSheet'); return !!s && s.classList.contains('on'); };
+
 /* ── keyboard ── */
 function onKeyDown(e) {
   if (e.target && e.target.tagName === 'INPUT') {
@@ -86,20 +100,7 @@ function onKeyDown(e) {
   AU.init(); AU.resume();
 
   if (GAME.state === 'boot') { finishBoot(); return; }
-  /* ── one modal stack ─────────────────────────────────────────────────
-     Every dialog surface registers here, topmost first, so the in-game
-     confirm wins over settings and a confirm opened from the hangar can
-     never walk back to the title. Notes and Pilot data used to be the two
-     surfaces with no Escape and no focus trap at all: Tab escaped to the
-     page behind the dialog. */
-  const MODAL_IDS = ['s-ask', 's-set', 's-notes', 's-save', 's-boons', 's-over', 's-pause'];
-  const topModal = () => MODAL_IDS.find(id => {
-    const el = $(id);
-    return !!el && el.classList.contains('on');
-  }) || null;
-  /* the account/boards sheet (js/net.js) owns its own Escape and trap */
-  const sheet = $('acctSheet');
-  if (sheet && sheet.classList.contains('on')) return;
+  if (sheetOn()) return;
   const modal = topModal();
   if (modal && e.code === 'Escape') {
     if (modal === 's-ask') { e.preventDefault(); dismissAsk(); return; }
@@ -276,6 +277,12 @@ function pollGamepad() {
   edge(6, () => { if (GAME.state === 'playing' && !GAME.paused) { const [dx, dy] = dashDirection(); tryDash(dx, dy); } });
   edge(2, () => { if (GAME.state === 'playing' && !GAME.paused) tryBomb(); });
   edge(9, () => {
+    /* The keyboard already refuses the action keys behind a dialog; Start
+       must too. It used to walk out of a boon draft or a game-over screen
+       and start a run from behind a panel. The pause menu is its own
+       toggle, and the account sheet keeps the screen to itself. */
+    const up = topModal();
+    if (sheetOn() || (up && up !== 's-pause')) return;
     if (GAME.state === 'playing') GAME.paused ? resumeRun() : pauseRun();
     else if (GAME.state === 'title') startRun('endless');
     else if (GAME.state === 'over') startRun(GAME.mode);
