@@ -86,6 +86,28 @@ test('release stamp rejects JavaScript escapes that would become markup', () => 
   }
 });
 
+test('release stamp refuses to go backwards or repeat the current version', () => {
+  for (const version of ['4.32.0', '4.31.9', '4.9.0', '3.99.99']) {
+    const root = fixture();
+    const before = snapshot(root);
+    const r = run(root, ['stamp', version, 'Glass', 'A note']);
+    assert.notEqual(r.status, 0, `version ${version} was accepted over v4.32.0`);
+    assert.match(r.stderr, /must be newer than the current release v4\.32\.0/);
+    assert.deepEqual(snapshot(root), before);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('release stamp accepts the next patch, minor and major versions', () => {
+  for (const version of ['4.32.1', '4.33.0', '5.0.0']) {
+    const root = fixture();
+    const r = run(root, ['stamp', version, 'Glass', 'A calm release']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), new RegExp('<span>EMBERFALL v' + version.replace(/\./g, '\\.') + '</span>'));
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('renderNotes keeps existing bold changelog markup and entities', () => {
   const index = fs.readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
   const notes = index.match(/const NOTES = \[([\s\S]*?)\n\];/);

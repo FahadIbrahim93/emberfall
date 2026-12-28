@@ -14,7 +14,8 @@
          when the tree tells one version story. Run it anytime; CI could.
 
      node tools/release.mjs stamp <version> "<codename>" "<note sentence>"
-         Bump everything to <version> (e.g. 4.16.0), insert the README
+         Bump everything to <version> (e.g. 4.16.0; a version that is not
+         newer than the current stamp is refused), insert the README
          release section and the in-game NOTES entry from the given
          one-sentence summary, flip the sw cache number, and update the
          selftest assertion. Print exactly what changed.
@@ -63,6 +64,14 @@ const sh = (cmd, args) => {
       every release so installs refresh) ──────────────────────────────── */
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 
+/* Compare two dotted versions numerically: negative when a < b, 0 when equal,
+   positive when a > b. String order would call 4.9.0 newer than 4.32.0. */
+function compareVersions(a, b) {
+  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+}
+
 function stamps() {
   const index = read('index.html');
   const sw = read('sw.js');
@@ -109,6 +118,12 @@ function stamp(toVersion, codename, note) {
   const s = stamps();
   const from = s.foot;
   audit();
+  /* A stamp only moves forward. Restamping the current version (or an older
+     one) leaves the sw cache generation bumped ahead of the real release, so
+     installed shells refresh for a version that was never cut. */
+  if (compareVersions(toVersion, from) <= 0) {
+    fail(`version must be newer than the current release v${from} (got v${toVersion})`);
+  }
 
   let index = s.index, readme = s.readme;
   /* footline + header comment (index.html carries two) */
