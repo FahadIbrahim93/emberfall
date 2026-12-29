@@ -58,7 +58,6 @@ function getMove() {
     }
     return m;
   }
-
   return m; // mouse / touch drive the follow point instead
 }
 
