@@ -190,6 +190,12 @@ function onCanvasPointerDown(e) {
   }
   if (e.button === 1) { if (GAME.state === 'playing' && !GAME.paused) tryBomb(); return; }
   INPUT.mouseDown = true;
+  /* Capture the mouse pointer for the length of the press. A button that
+     comes up outside the window (over browser chrome or another app) sends
+     no pointerup to the document, so the ship kept firing until the player
+     clicked again. Capture routes the release back to the canvas; the
+     browser drops it on pointerup or pointercancel. */
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { }
 }
 function onPointerUp(e) {
   if (e.pointerType === 'touch') { onTouchEnd(e); return; }
