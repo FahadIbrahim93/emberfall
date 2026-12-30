@@ -456,7 +456,7 @@ const CLOUD = {
       ? 'Your Endless and Daily runs post to the worldwide boards.'
       : 'Signed in. Next, pick a callsign to start posting runs.';
     if (!this.profile && cs && !cs.value) { try { cs.focus(); } catch (e) { } }
-    if (this.profile && !cs.value) cs.value = this.profile.callsign;
+    if (cs && this.profile && !cs.value) cs.value = this.profile.callsign;
   },
   drawAv(canvas, id) {
     if (!canvas || typeof HULL_ART === 'undefined') return;
@@ -472,7 +472,7 @@ const CLOUD = {
     if (nm) nm.textContent = this.profile ? this.profile.callsign : 'New pilot';
     const pick = document.getElementById('avPick');
     if (pick && !pick.dataset.built && typeof AVATARS !== 'undefined') {
-      pick.dataset.built = '1';
+      const frag = document.createDocumentFragment();
       for (const id of AVATARS) {
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.av = id; b.setAttribute('role', 'radio');
@@ -484,8 +484,10 @@ const CLOUD = {
           try { await this.setAvatar(id); this.say('Avatar saved.'); } catch (e) { this.say(String(e && e.message || e).slice(0, 140), true); }
           this.paint();
         });
-        pick.appendChild(b);
+        frag.appendChild(b);
       }
+      pick.appendChild(frag);
+      pick.dataset.built = '1';
     }
     if (pick) pick.querySelectorAll('button').forEach(b => { const on = b.dataset.av === av; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
     const st = document.getElementById('pfStats');
