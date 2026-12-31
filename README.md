@@ -10,6 +10,13 @@ Current release: **v4.32.0** (2026-11-16). See [what's new](#whats-new-in-v4320)
 
 [![CI](https://github.com/FahadIbrahim93/emberfall/actions/workflows/ci.yml/badge.svg)](https://github.com/FahadIbrahim93/emberfall/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![pilots](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FFahadIbrahim93%2Femberfall%2Fmain%2Fdocs%2Fstats.json&query=%24.pilots&label=pilots&color=ff8a2b)](https://emberfall-game-two.vercel.app/stats.html)
+[![runs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FFahadIbrahim93%2Femberfall%2Fmain%2Fdocs%2Fstats.json&query=%24.runs&label=runs&color=ff8a2b)](https://emberfall-game-two.vercel.app/stats.html)
+
+The two counters above are the public worldwide mirror, refreshed daily by
+`.github/workflows/stats.yml` into [`docs/stats.json`](docs/stats.json) with
+`tools/stats-snapshot.mjs` (anon key, read-only). They are not a hand-typed
+figure that ages in place.
 
 <p align="center">
   <img src="docs/screenshots/gameplay.png" alt="EMBERFALL gameplay: the corridor, hostile fire and the HUD" width="720">
@@ -78,7 +85,7 @@ npm test                  # sim + browser + in-game self-test
 
 You can also run the self-test in the page with `index.html?selftest` (75 checks).
 
-CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 66 release tests (including 12 SQL migration tests) and 75 in-game checks.
+CI runs these checks on every push to `main`. Currently that is 106 browser tests, 78 simulation tests (all driving the shipped inline core through `packages/sim`, plus per-tick parity against it), 69 release tests (including 12 SQL migration tests) and 75 in-game checks.
 
 For web game portals, `npm run build:portal` writes `dist-portal/` and `dist-portal.zip`. Portal builds keep scores on the device. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

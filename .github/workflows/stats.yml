@@ -1,0 +1,51 @@
+name: Stats snapshot
+
+# docs/stats.json is the README's living badge (shields.io dynamic-json).
+# tools/stats-snapshot.mjs has promised this schedule since it landed; until
+# now nothing ran it, so the file kept its 2026-09-30 reading (0 pilots,
+# 0 runs) while the public mirror held real numbers.
+#
+# Keyless by design: the publishable anon key may read the public views, so
+# this job needs no secret. It commits only when a number moved.
+
+on:
+  schedule:
+    - cron: '20 4 * * *'   # daily, after the UTC day rolls over
+  workflow_dispatch:
+
+concurrency:
+  group: stats-snapshot
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    name: refresh docs/stats.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+
+      - name: Read the public deck totals (anon key, read-only)
+        run: node tools/stats-snapshot.mjs
+
+      - name: Commit when the numbers moved
+        run: |
+          if git diff --quiet -- docs/stats.json; then
+            echo "stats-snapshot: unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/stats.json
+          git commit -m 'chore(stats): refresh the living badge snapshot'
+          git push
