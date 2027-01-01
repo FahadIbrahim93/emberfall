@@ -17,6 +17,12 @@ else
   echo "check.sh: tsc missing — run npm ci before the gate" >&2
   exit 1
 fi
+# the browser client is typed one module at a time: tsconfig.client.json
+# checks js/mirror-public.js with checkJs, and types/globals.d.ts declares
+# the globals it touches. A blanket checkJs of js/*.js was measured at 1,428
+# errors on 2026-12-31 (1,273 of them globals from the inline core), so the
+# gate grows a module per pass instead of failing on noise.
+node_modules/.bin/tsc -p tsconfig.client.json
 # coverage is REPORTED, never gated: a threshold on the facade would invent
 # confidence, and the simulation itself is covered by the parity and golden
 # gates below. Printing covered/total keeps the denominator next to every
