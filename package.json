@@ -4,7 +4,7 @@
   "license": "MIT",
   "scripts": {
     "build:site": "node tools/site-payload.mjs build",
-    "test:release": "node --test tools/check-actions.test.mjs tools/site-payload.test.mjs tools/release-source.test.mjs tools/release-policy.test.mjs tools/promote-release.test.mjs tools/wardenfall-check.test.mjs tools/daily-receipts-sql.test.mjs tools/standings-sql.test.mjs tools/copyguard.test.mjs tools/stats-snapshot.test.mjs tools/release.test.mjs",
+    "test:release": "node --test tools/check-actions.test.mjs tools/site-payload.test.mjs tools/release-source.test.mjs tools/release-policy.test.mjs tools/promote-release.test.mjs tools/wardenfall-check.test.mjs tools/daily-receipts-sql.test.mjs tools/standings-sql.test.mjs tools/copyguard.test.mjs tools/stats-snapshot.test.mjs tools/release.test.mjs tools/client-typecheck-wiring.test.mjs",
     "test:sql": "node --test tools/daily-receipts-sql.test.mjs tools/standings-sql.test.mjs",
     "verify:site": "node tools/site-payload.mjs verify",
     "test:browser": "playwright test",
@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:sim && npm run test:browser && npm run test:selftest",
     "build:portal": "bash tools/build-portal.sh",
-    "replay:record": "node tools/replay-record.mjs"
+    "replay:record": "node tools/replay-record.mjs",
+    "check:client": "tsc -p tsconfig.client.json"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
