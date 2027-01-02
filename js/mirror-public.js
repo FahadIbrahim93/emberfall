@@ -69,8 +69,10 @@ async function mirrorMainRank(bestScore) {
   const s = String(bestScore == null ? '' : bestScore).trim();
   if (!/^[0-9]+$/.test(s) || s === '0') return null;
   const n = s;
+  /* Only the count is wanted. Range 0-0 asks for one row, so a high board
+     does not send every user_id ahead of this score. */
   const r = await mirrorRest('/rest/v1/leaderboard_global?mode=eq.endless&score=gt.' + encodeURIComponent(n) + '&select=user_id', {
-    headers: { Prefer: 'count=exact' }
+    headers: { Prefer: 'count=exact', Range: '0-0' }
   });
   if (!r.ok) throw new Error('mirror rank ' + r.status);
   const range = r.headers.get('content-range') || '';
